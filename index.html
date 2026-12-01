@@ -1,1 +1,75 @@
+<!DOCTYPE html>
+<html lang="fi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kitaransoittoapuri Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+          colors: { st: { 950: '#070a10', 900: '#0f1522', 850: '#161f30', 800: '#1e2a40', 700: '#2d3d5c' } }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #070a10; color: #f1f5f9; overflow-x: hidden; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; background: #2d3d5c; height: 6px; border-radius: 999px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #f59e0b; cursor: pointer; border: 2px solid #070a10; }
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f1522; }
+    ::-webkit-scrollbar-thumb { background: #2d3d5c; border-radius: 99px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-500 selection:text-slate-950">
 
+  <!-- YLÄPALKKI JA NAVIGAATIO -->
+  <header class="sticky top-0 z-40 bg-st-950/95 backdrop-blur border-b border-st-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-extrabold shadow-lg shadow-amber-500/20">🎸</div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Kitaransoittoapuri <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">Studio</span></h1>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Soinnut • Käänteishaku • Moodit & Otetaulukot • Harjoitusbändi • Metronomi • Viritin</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 bg-st-900 px-3 py-1.5 rounded-xl border border-st-800">
+          <span class="text-xs text-amber-400">🔊</span>
+          <input id="masterVol" type="range" min="0" max="100" value="82" class="w-20" aria-label="Päävoimakkuus">
+        </div>
+      </div>
+
+      <nav id="mainNav" class="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0">
+        <button data-tab="chords" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950">🎸 Sointukirjasto</button>
+        <button data-tab="reverse" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">🔍 Käänteishaku</button>
+        <button data-tab="scales" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">🎼 Sävellajit & Moodit</button>
+        <button data-tab="practice" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">🥁 Harjoitusapuri</button>
+        <button data-tab="metronome" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">⏱️ Metronomi</button>
+        <button data-tab="tuner" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">🎛️ Kitaranviritin</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ILMOITUSLAATIKKO (ei alert-ikkunoita) -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-st-850 border border-amber-500/50 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-semibold"></div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- 1. SOINTUKIRJASTO -->
+    <section id="tab-chords" class="tab-view space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-st-900 border border-st-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">1. Pohjasävel</h2>
+            <div id="cRootGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
+          </div>
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">2. Sointutyyppi</h2>
+            <div id="cTypeGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+          </
