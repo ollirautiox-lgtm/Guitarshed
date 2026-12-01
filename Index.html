@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="fi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kitaransoittoapuri Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+          colors: { st: { 950: '#070a10', 900: '#0f1522', 850: '#161f30', 800: '#1e2a40', 700: '#2d3d5c' } }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #070a10; color: #f1f5f9; overflow-x: hidden; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; background: #2d3d5c; height: 6px; border-radius: 999px; outline: none; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #f59e0b; cursor: pointer; border: 2px solid #070a10; }
+    ::-webkit-scrollbar { height: 6px; width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f1522; }
+    ::-webkit-scrollbar-thumb { background: #2d3d5c; border-radius: 99px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-amber-500 selection:text-slate-950">
+
+  <!-- YLÄPALKKI JA NAVIGAATIO -->
+  <header class="sticky top-0 z-40 bg-st-950/95 backdrop-blur border-b border-st-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-extrabold shadow-lg shadow-amber-500/20">🎸</div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Kitaransoittoapuri <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">Studio</span></h1>
+            <p class="text-[11px] text-slate-400 hidden sm:block">Soinnut • Käänteishaku • Moodit & Otetaulukot • Harjoitusbändi • Metronomi • Viritin</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 bg-st-900 px-3 py-1.5 rounded-xl border border-st-800">
+          <span class="text-xs text-amber-400">🔊</span>
+          <input id="masterVol" type="range" min="0" max="100" value="82" class="w-20" aria-label="Päävoimakkuus">
+        </div>
+      </div>
+
+      <nav id="mainNav" class="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0">
+        <button data-tab="chords" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-500 text-slate-950">🎸 Sointukirjasto</button>
+        <button data-tab="reverse" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">🔍 Käänteishaku</button>
+        <button data-tab="scales" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">🎼 Sävellajit & Moodit</button>
+        <button data-tab="practice" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">🥁 Harjoitusapuri</button>
+        <button data-tab="metronome" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">⏱️ Metronomi</button>
+        <button data-tab="tuner" class="nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-st-850 text-slate-300 border border-st-700/70">🎛️ Kitaranviritin</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ILMOITUSLAATIKKO (ei alert-ikkunoita) -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-st-850 border border-amber-500/50 text-slate-100 px-4 py-2.5 rounded-xl shadow-2xl text-xs sm:text-sm font-semibold"></div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- 1. SOINTUKIRJASTO -->
+    <section id="tab-chords" class="tab-view space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-st-900 border border-st-800 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">1. Pohjasävel</h2>
+            <div id="cRootGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
+          </div>
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-2">2. Sointutyyppi</h2>
+            <div id="cTypeGrid" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+          </div>
+          <div class="bg-st-950 border border-st-800 rounded-xl p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="cTitle" class="text-xl sm:text-2xl font-extrabold font-mono text-white">C — C-duuri</h3>
+              <span id="cFormula" class="px-2.5 py-1 rounded-lg bg-st-850 border border-st-700 font-mono text-xs text-cyan-300">1–3–5</span>
+            </div>
+            <div id="cNotes" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-st-900 border border-st-800 rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-between gap-3">
+          <div class="w-full flex items-center justify-between">
+            <span id="cPosLabel" class="text-xs font-bold uppercase text-amber-400">Ote 1 / 4</span>
+            <div class="flex bg-st-950 p-1 rounded-xl border border-st-800 text-xs font-bold">
+              <button data-cmode="finger" class="cmode-btn px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950">Sormet</button>
+              <button data-cmode="note" class="cmode-btn px-2.5 py-1 rounded-lg text-slate-300">Sävelet</button>
+            </div>
+          </div>
+          <div id="cDiagram" class="w-full max-w-[245px]"></div>
+          <div id="cVoicings" class="flex flex-wrap justify-center gap-1.5"></div>
+          <div class="grid grid-cols-2 gap-2.5 w-full">
+            <button id="btnPlayChord" class="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">🔊 Soita sointu</button>
+            <button id="btnArpChord" class="py-2.5 px-4 rounded-xl bg-st-800 hover:bg-st-700 border border-st-700 text-white font-bold text-sm transition">🎶 Näppäile</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sointusävelet otelaudalla alapuolella -->
+      <div class="bg-st-900 border border-st-800 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">Soinnun sävelet ja intervallit otelaudalla</h3>
+            <p class="text-xs text-slate-400">Vihreä kehä näyttää valitun otteen. Klikkaa mitä tahansa nauhaa kuunnellaksesi sävelen.</p>
+          </div>
+          <select id="cFbRange" class="bg-st-950 border border-st-700 rounded-xl px-3 py-1.5 text-xs font-bold text-amber-300 outline-none">
+            <option value="0-8" selected>Nauhavälit 0–8 (Oletus)</option>
+            <option value="5-13">Nauhavälit 5–13</option>
+            <option value="0-12">Nauhavälit 0–12</option>
+            <option value="0-20">Nauhavälit 0–20 (Koko kaula)</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto"><div id="cFretboard" class="max-w-[660px] mx-auto"></div></div>
+      </div>
+    </section>
+
+    <!-- 2. KÄÄNTEINEN SOINTUHAKU -->
+    <section id="tab-reverse" class="tab-view hidden space-y-5">
+      <div class="bg-st-900 border border-st-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-st-800 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Käänteinen sointuhaku (0–20 nauhaväliä)</h2>
+            <p class="text-xs text-slate-400">Klikkaa kieliä ja nauhoja (0 = avoin kieli) tai mykistä kieli vasemman reunan <strong class="text-rose-400">X</strong>-painikkeella.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="revRange" class="bg-st-950 border border-st-700 rounded-xl px-3 py-2 text-xs font-bold text-amber-300 outline-none">
+              <option value="0-20" selected>Nauhavälit 0–20 (Koko kaula)</option>
+              <option value="0-12">Nauhavälit 0–12</option>
+              <option value="0-8">Nauhavälit 0–8</option>
+            </select>
+            <button id="btnRevPlay" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">🔊 Soita ote</button>
+            <button id="btnRevClear" class="px-3 py-2 rounded-xl bg-st-800 hover:bg-st-700 border border-st-700 text-slate-200 font-semibold text-xs">Tyhjennä</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto"><div id="revFretboard" class="min-w-[940px] w-full"></div></div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+          <div class="md:col-span-4 bg-st-950 border border-st-800 rounded-xl p-3.5 space-y-2">
+            <span class="text-xs font-bold uppercase text-slate-400">Valittu ote & sävelet</span>
+            <div id="revShapeTxt" class="font-mono text-lg font-extrabold text-amber-400"></div>
+            <div id="revNotes" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="md:col-span-8 bg-st-950 border border-st-800 rounded-xl p-3.5 space-y-2">
+            <span class="text-xs font-bold uppercase text-slate-400">Tunnistetut soinnut (sis. käännökset / kauttaviivasoinnut)</span>
+            <div id="revMatches" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. SÄVELLAJIT, ASTEIKOT & MOODIT -->
+    <section id="tab-scales" class="tab-view hidden space-y-5">
+      <div class="bg-st-900 border border-st-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-st-800 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Sävellajit, Asteikot & Moodit</h2>
+            <p class="text-xs text-slate-400">Mukana kirkkosävellajit, Fryyginen dominantti ja erikoismoodit. Oletuksena kompakti 0–8 nauhaväliä.</p>
+          </div>
+          <button id="btnPlayScale" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">▶ Soita asteikko</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Perussävel</label>
+            <select id="scRoot" class="w-full bg-st-950 border border-st-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Asteikko / Moodi</label>
+            <select id="scType" class="w-full bg-st-950 border border-st-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Nauhavälialue</label>
+            <select id="scRange" class="w-full bg-st-950 border border-st-700 rounded-xl px-3 py-2 text-sm font-bold text-amber-300 outline-none">
+              <option value="0-8" selected>Nauhavälit 0–8 (Oletus)</option>
+              <option value="5-13">Nauhavälit 5–13</option>
+              <option value="8-16">Nauhavälit 8–16</option>
+              <option value="0-12">Nauhavälit 0–12</option>
+              <option value="0-20">Nauhavälit 0–20 (Koko kaula)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Näyttötila</label>
+            <div class="grid grid-cols-2 gap-1 bg-st-950 p-1 rounded-xl border border-st-800">
+              <button data-sdisp="note" class="sdisp-btn py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">Sävelnimet</button>
+              <button data-sdisp="iv" class="sdisp-btn py-1 rounded-lg text-xs font-bold text-slate-300">Intervallit</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="scNotesBar" class="flex flex-wrap gap-1.5 bg-st-950 border border-st-800 rounded-xl p-3"></div>
+        <div class="overflow-x-auto"><div id="scFretboard" class="max-w-[660px] mx-auto"></div></div>
+
+        <div class="pt-2 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Sävellajin diatoniset soinnut (klikkaa kuunnellaksesi ja korostaaksesi)</h3>
+            <button id="btnScClearHi" class="hidden text-xs font-bold text-emerald-400">Poista korostus ✕</button>
+          </div>
+          <div id="scChords" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. HARJOITUSAPURI (Taustabändi + Soolo-otetaulukko 0-8) -->
+    <section id="tab-practice" class="tab-view hidden space-y-5">
+      <div class="bg-st-900 border border-st-800 rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-st-800 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Harjoitusapuri & Taustabändi</h2>
+            <p class="text-xs text-slate-400">10 sointukomppia, 10 rumpukomppia, bassolinja sekä tahtilajit 0–12 / 1, 2, 4, 8.</p>
+          </div>
+          <button id="btnPracPlay" class="self-start md:self-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition">▶ Käynnistä taustabändi</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Sävellaji</label>
+            <select id="prRoot" class="w-full bg-st-950 border border-st-700 rounded-xl px-2.5 py-2 text-sm font-bold text-white outline-none"></select>
+          </div>
+          <div class="lg:col-span-3">
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Sooloasteikko / Moodi</label>
+            <select id="prScale" class="w-full bg-st-950 border border-st-700 rounded-xl px-2.5 py-2 text-sm font-bold text-white outline-none"></select>
+          </div>
+          <div class="lg:col-span-3">
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Sointukierto</label>
+            <select id="prProg" class="w-full bg-st-950 border border-st-700 rounded-xl px-2.5 py-2 text-sm font-bold text-white outline-none"></select>
+          </div>
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Tahtilaji</label>
+            <div class="flex items-center gap-1">
+              <select id="prTsNum" class="w-1/2 bg-st-950 border border-st-700 rounded-xl px-2 py-2 text-sm font-mono font-bold text-amber-400 outline-none"></select>
+              <span class="text-slate-400 font-bold">/</span>
+              <select id="prTsDen" class="w-1/2 bg-st-950 border border-st-700 rounded-xl px-2 py-2 text-sm font-mono font-bold text-cyan-400 outline-none">
+                <option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option>
+              </select>
+            </div>
+          </div>
+          <div class="lg:col-span-2">
+            <div class="flex justify-between text-xs font-bold mb-1"><span class="text-slate-400 uppercase">Tempo</span><span id="prBpmTxt" class="font-mono text-amber-400">100 BPM</span></div>
+            <input id="prBpm" type="range" min="40" max="220" value="100" class="w-full mt-2">
+          </div>
+        </div>
+
+        <!-- Mikseri: Sointukomppi (10), Rumpukomppi (10) & Bassolinja -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-st-950 border border-st-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">🎸 Sointukomppi (10)</span>
+              <button id="togChords" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950">PÄÄLLÄ</button>
+            </div>
+            <select id="prChordPat" class="w-full bg-st-900 border border-st-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white outline-none"></select>
+            <input id="volChords" type="range" min="0" max="100" value="75" class="w-full">
+          </div>
+
+          <div class="bg-st-950 border border-st-800 rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">🥁 Rumpukomppi (10)</span>
+              <button id="togDrums" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950">PÄÄLLÄ</button>
+            </div>
+            <select id="prDrumPat" class="w-full bg-st-900 border border-st-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white outline-none"></select>
+            <input id="volDrums" type="range" min="0" max="100" value="80" class="w-full">
+          </div>
+
+          <div class="bg-st-950 border border-st-800 rounded-xl p-3 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-white">🎸 Bassolinja</span>
+              <button id="togBass" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950">PÄÄLLÄ</button>
+            </div>
+            <p class="text-[11px] text-slate-400">Seuraa automaattisesti soinnun perussäveltä ja kvinttiä tahdin rytmissä.</p>
+            <input id="volBass" type="range" min="0" max="100" value="82" class="w-full">
+          </div>
+        </div>
+
+        <!-- Iskut & Sointunäyttö -->
+        <div class="bg-st-950 border border-st-800 rounded-xl p-3.5 flex flex-col lg:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="px-3.5 py-1.5 rounded-xl bg-st-900 border border-st-700 text-center min-w-[84px]">
+              <span class="text-[10px] uppercase text-slate-400 block">Nyt soi</span>
+              <span id="prNowChord" class="text-2xl font-extrabold font-mono text-amber-400">E</span>
+            </div>
+            <div>
+              <span id="prBeatInfo" class="text-xs font-mono font-bold text-cyan-400 block mb-1">Tahti 1 • Isku 1 / 4</span>
+              <div id="prBeatDots" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
+          </div>
+          <div id="prChordStrip" class="flex flex-wrap justify-center gap-1.5"></div>
+        </div>
+      </div>
+
+      <!-- Soolo-otetaulukko (Kompakti 0–8 nauhaväliä oletuksena) -->
+      <div class="bg-st-900 border border-st-800 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">⚡ Soolo-otetaulukko — <span id="prScaleLabel" class="text-amber-400"></span></h3>
+            <p class="text-xs text-slate-400">Oranssi = perussävel • Vihreä = soivan soinnun sävel • Sininen = asteikon sävel. Klikkaa nauhoja soittaaksesi sooloääniä!</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="flex items-center gap-1.5 text-xs font-semibold bg-st-950 border border-st-800 px-2.5 py-1.5 rounded-xl cursor-pointer">
+              <input id="prShowTargets" type="checkbox" checked class="accent-emerald-500"> Korosta sointuäänet
+            </label>
+            <select id="prRange" class="bg-st-950 border border-st-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-amber-300 outline-none">
+              <option value="0-8" selected>Nauhavälit 0–8 (Oletus)</option>
+              <option value="5-13">Nauhavälit 5–13</option>
+              <option value="8-16">Nauhavälit 8–16</option>
+              <option value="0-12">Nauhavälit 0–12</option>
+              <option value="0-20">Nauhavälit 0–20 (Koko kaula)</option>
+            </select>
+            <select id="prDisp" class="bg-st-950 border border-st-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-white outline-none">
+              <option value="note">Sävelnimet</option>
+              <option value="iv">Intervallit</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto"><div id="prFretboard" class="max-w-[660px] mx-auto"></div></div>
+      </div>
+    </section>
+
+    <!-- 5. METRONOMI -->
+    <section id="tab-metronome" class="tab-view hidden">
+      <div class="max-w-2xl mx-auto bg-st-900 border border-st-800 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-st-800 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Tarkka Studio-Metronomi</h2>
+            <p class="text-xs text-slate-400">Tahtilajit 0–12 / 1, 2, 4, 8. Klikkaa iskupalloja vaihtaaksesi korostusta tai mykistystä.</p>
+          </div>
+          <button id="btnMetroTap" class="px-3.5 py-2 rounded-xl bg-st-800 hover:bg-st-700 border border-amber-500/40 text-amber-300 font-bold text-xs">👆 Tap Tempo</button>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-st-950 border border-st-800 rounded-2xl p-5">
+          <div>
+            <span id="mBpmTxt" class="text-5xl font-extrabold font-mono text-amber-400">120</span>
+            <span class="text-sm font-bold text-slate-400 ml-1">BPM</span>
+          </div>
+          <button id="btnMetroPlay" class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">▶ Käynnistä</button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button data-mb="-5" class="madj px-2.5 py-1 rounded-lg bg-st-800 text-xs font-mono font-bold">-5</button>
+          <button data-mb="-1" class="madj px-2.5 py-1 rounded-lg bg-st-800 text-xs font-mono font-bold">-1</button>
+          <input id="mBpmSlider" type="range" min="30" max="250" value="120" class="flex-1">
+          <button data-mb="1" class="madj px-2.5 py-1 rounded-lg bg-st-800 text-xs font-mono font-bold">+1</button>
+          <button data-mb="5" class="madj px-2.5 py-1 rounded-lg bg-st-800 text-xs font-mono font-bold">+5</button>
+        </div>
+
+        <div id="mDots" class="flex items-center justify-center gap-2.5 flex-wrap bg-st-950 border border-st-800 rounded-xl p-4"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Tahtilaji</label>
+            <div class="flex items-center gap-1">
+              <select id="mTsNum" class="w-1/2 bg-st-950 border border-st-700 rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-amber-400 outline-none"></select>
+              <span class="text-slate-400 font-bold">/</span>
+              <select id="mTsDen" class="w-1/2 bg-st-950 border border-st-700 rounded-xl px-2.5 py-2 text-sm font-mono font-bold text-cyan-400 outline-none">
+                <option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Alajako</label>
+            <select id="mSub" class="w-full bg-st-950 border border-st-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none">
+              <option value="1">1x Perusisku</option><option value="2">2x Kahdeksasosat</option><option value="3">3x Triolit</option><option value="4">4x Kuudestoistaosat</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Klikkiääni</label>
+            <select id="mSound" class="w-full bg-st-950 border border-st-700 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none">
+              <option value="wood">Puuklikki</option><option value="dig">Digitaalinen</option><option value="stick">Kapula</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. KITARANVIRITIN -->
+    <section id="tab-tuner" class="tab-view hidden">
+      <div class="max-w-2xl mx-auto bg-st-900 border border-st-800 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-st-800 pb-3">
+          <div>
+            <h2 class="text-lg font-bold text-white">Kitaranviritin & Referenssiäänet</h2>
+            <p class="text-xs text-slate-400">Mikrofonipohjainen autokorrelaatioviritin (-50…+50 cent) sekä kielten referenssiäänet.</p>
+          </div>
+          <button id="btnTunerMic" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">🎙️ Käynnistä mikrofoni</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <select id="tPreset" class="bg-st-950 border border-st-700 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-white outline-none">
+            <option value="standard">Standard (E A D G B E)</option>
+            <option value="dropD">Drop D (D A D G B E)</option>
+            <option value="eb">Eb Standard (D# G# C# F# A# D#)</option>
+            <option value="dStd">D Standard (D G C F A D)</option>
+            <option value="dadgad">DADGAD (D A D G A D)</option>
+          </select>
+          <span id="tStatus" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-st-950 border border-st-800 text-slate-400">Klikkaa kieltä tai käynnistä mikrofoni</span>
+        </div>
+
+        <div class="bg-st-950 border border-st-800 rounded-2xl p-5 flex flex-col items-center">
+          <svg viewBox="0 0 300 155" class="w-full max-w-[320px]">
+            <path d="M 25 138 A 125 125 0 0 1 275 138" fill="none" stroke="#1e2a40" stroke-width="12" stroke-linecap="round"/>
+            <path d="M 136 14 A 125 125 0 0 1 164 14" fill="none" stroke="#10b981" stroke-width="12"/>
+            <text x="15" y="152" fill="#64748b" font-size="10" font-family="JetBrains Mono">-50c</text>
+            <text x="146" y="10" fill="#10b981" font-size="10" font-weight="bold" font-family="JetBrains Mono">0</text>
+            <text x="258" y="152" fill="#64748b" font-size="10" font-family="JetBrains Mono">+50c</text>
+            <g id="tNeedle" transform="rotate(0 150 138)" style="transition: transform 80ms linear;">
+              <line x1="150" y1="138" x2="150" y2="24" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+              <circle cx="150" cy="138" r="7" fill="#f59e0b"/>
+            </g>
+          </svg>
+          <div id="tNote" class="text-5xl font-extrabold font-mono text-white">—</div>
+          <div class="flex gap-4 text-xs font-mono mt-1">
+            <span id="tHz" class="text-slate-400">0.0 Hz</span>
+            <span id="tCents" class="text-amber-400 font-bold">0 cent</span>
+          </div>
+        </div>
+
+        <div id="tStrings" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. KOMPAKTI MUSIIKKIDATA (Soinnut, Moodit, Kiertojen ja Komppien taulukot)
+    // =========================================================================
+    const NOTES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+    const STD = [40, 45, 50, 55, 59, 64]; // E2 A2 D3 G3 B3 E4
+    const SNAMES = ['E','A','D','G','B','e'];
+    const IVS = ['1','b2','2','b3','3','4','b5','5','b6','6','b7','7'];
+
+    const CHORDS = [
+      { id:'maj',   s:'',      b:'Duuri', fi:'-duuri',    iv:[0,4,7],      f:'1–3–5' },
+      { id:'m',     s:'m',     b:'m',     fi:'-molli',    iv:[0,3,7],      f:'1–b3–5' },
+      { id:'7',     s:'7',     b:'7',     fi:'7',         iv:[0,4,7,10],   f:'1–3–5–b7' },
+      { id:'maj7',  s:'maj7',  b:'maj7',  fi:'maj7',      iv:[0,4,7,11],   f:'1–3–5–7' },
+      { id:'m7',    s:'m7',    b:'m7',    fi:'m7',        iv:[0,3,7,10],   f:'1–b3–5–b7' },
+      { id:'m7b5',  s:'m7b5',  b:'m7b5',  fi:'m7b5',      iv:[0,3,6,10],   f:'1–b3–b5–b7' },
+      { id:'dim7',  s:'dim7',  b:'dim7',  fi:'dim7',      iv:[0,3,6,9],    f:'1–b3–b5–bb7' },
+      { id:'aug',   s:'aug',   b:'aug',   fi:'aug',       iv:[0,4,8],      f:'1–3–#5' },
+      { id:'sus2',  s:'sus2',  b:'sus2',  fi:'sus2',      iv:[0,2,7],      f:'1–2–5' },
+      { id:'sus4',  s:'sus4',  b:'sus4',  fi:'sus4',      iv:[0,5,7],      f:'1–4–5' },
+      { id:'7sus4', s:'7sus4', b:'7sus4', fi:'7sus4',     iv:[0,5,7,10],   f:'1–4–5–b7' },
+      { id:'6',     s:'6',     b:'6',     fi:'6',         iv:[0,4,7,9],    f:'1–3–5–6' },
+      { id:'m6',    s:'m6',    b:'m6',    fi:'m6',        iv:[0,3,7,9],    f:'1–b3–5–6' },
+      { id:'9',     s:'9',     b:'9',     fi:'9',         iv:[0,4,7,10,2], f:'1–3–5–b7–9' },
+      { id:'maj9',  s:'maj9',  b:'maj9',  fi:'maj9',      iv:[0,4,7,11,2], f:'1–3–5–7–9' },
+      { id:'m9',    s:'m9',    b:'m9',    fi:'m9',        iv:[0,3,7,10,2], f:'1–b3–5–b7–9' },
+      { id:'add9',  s:'add9',  b:'add9',  fi:'add9',      iv:[0,4,7,2],    f:'1–3–5–9' },
+      { id:'5',     s:'5',     b:'5',     fi:'5 (Voima)', iv:[0,7],        f:'1–5' }
+    ];
+
+    const SHAPES = {
+      maj:   [[0,[0,2,2,1,0,0]],[1,[null,0,2,2,2,0]],[2,[null,null,0,2,3,2]]],
+      m:     [[0,[0,2,2,0,0,0]],[1,[null,0,2,2,1,0]],[2,[null,null,0,2,3,1]]],
+      '7':   [[0,[0,2,0,1,0,0]],[1,[null,0,2,0,2,0]],[2,[null,null,0,2,1,2]]],
+      maj7:  [[0,[0,null,1,1,0,null]],[1,[null,0,2,1,2,0]],[2,[null,null,0,2,2,2]]],
+      m7:    [[0,[0,2,0,0,0,0]],[1,[null,0,2,0,1,0]],[2,[null,null,0,2,1,1]]],
+      m7b5:  [[0,[0,null,0,0,-1,null]],[1,[null,0,1,0,1,null]],[2,[null,null,0,1,1,1]]],
+      dim7:  [[0,[0,null,-1,0,-1,null]],[1,[null,0,1,-1,1,null]],[2,[null,null,0,1,0,1]]],
+      aug:   [[0,[0,null,2,1,1,null]],[1,[null,0,3,2,2,null]],[2,[null,null,0,3,3,2]]],
+      sus2:  [[1,[null,0,2,2,0,0]],[2,[null,null,0,2,3,0]],[0,[0,2,4,4,0,0]]],
+      sus4:  [[0,[0,2,2,2,0,0]],[1,[null,0,2,2,3,0]],[2,[null,null,0,2,3,3]]],
+      '7sus4':[[0,[0,2,0,2,0,0]],[1,[null,0,2,0,3,0]],[2,[null,null,0,2,1,3]]],
+      '6':   [[0,[0,null,-1,1,0,null]],[1,[null,0,2,2,2,2]],[2,[null,null,0,2,0,2]]],
+      m6:    [[0,[0,null,-1,0,0,null]],[1,[null,0,2,-1,1,null]],[2,[null,null,0,2,0,1]]],
+      '9':   [[1,[null,0,-1,0,0,0]],[0,[0,2,0,1,0,2]]],
+      maj9:  [[1,[null,0,-1,1,0,null]],[0,[0,2,1,1,0,2]]],
+      m9:    [[1,[null,0,-2,0,0,null]],[0,[0,2,0,0,0,2]]],
+      add9:  [[1,[null,0,2,4,2,0]],[0,[0,2,2,1,0,2]]],
+      '5':   [[0,[0,2,2,null,null,null]],[1,[null,0,2,2,null,null]],[2,[null,null,0,2,3,null]]]
+    };
+
+    const OPEN = {
+      C_maj:[-1,3,2,0,1,0], C_7:[-1,3,2,3,1,0], C_maj7:[-1,3,2,0,0,0], C_add9:[-1,3,2,0,3,0],
+      D_maj:[-1,-1,0,2,3,2], D_m:[-1,-1,0,2,3,1], D_7:[-1,-1,0,2,1,2], D_maj7:[-1,-1,0,2,2,2], D_m7:[-1,-1,0,2,1,1],
+      E_maj:[0,2,2,1,0,0], E_m:[0,2,2,0,0,0], E_7:[0,2,0,1,0,0], E_m7:[0,2,0,0,0,0],
+      F_maj7:[-1,-1,3,2,1,0], G_maj:[3,2,0,0,0,3], G_7:[3,2,0,0,0,1],
+      A_maj:[-1,0,2,2,2,0], A_m:[-1,0,2,2,1,0], A_7:[-1,0,2,0,2,0], A_maj7:[-1,0,2,1,2,0], A_m7:[-1,0,2,0,1,0], B_7:[-1,2,1,2,0,2]
+    };
+
+    const SCALES = [
+      { id:'major',    name:'Duuri (Ioninen)',                iv:[0,2,4,5,7,9,11] },
+      { id:'minor',    name:'Luonnollinen molli (Aiolinen)',  iv:[0,2,3,5,7,8,10] },
+      { id:'harmMin',  name:'Harmoninen molli',               iv:[0,2,3,5,7,8,11] },
+      { id:'melMin',   name:'Melodinen molli',                iv:[0,2,3,5,7,9,11] },
+      { id:'pentMaj',  name:'Duuripentatoninen',              iv:[0,2,4,7,9] },
+      { id:'pentMin',  name:'Mollipentatoninen',              iv:[0,3,5,7,10] },
+      { id:'blues',    name:'Blues',                          iv:[0,3,5,6,7,10] },
+      { id:'dorian',   name:'Doorinen',                       iv:[0,2,3,5,7,9,10] },
+      { id:'phrygian', name:'Fryyginen',                      iv:[0,1,3,5,7,8,10] },
+      { id:'phrygDom', name:'Fryyginen dominantti',           iv:[0,1,4,5,7,8,10] },
+      { id:'lydian',   name:'Lyydinen',                       iv:[0,2,4,6,7,9,11] },
+      { id:'mixo',     name:'Miksolyydinen',                  iv:[0,2,4,5,7,9,10] },
+      { id:'locrian',  name:'Lokrinen',                       iv:[0,1,3,5,6,8,10] },
+      { id:'lydDom',   name:'Lyydinen dominantti',            iv:[0,2,4,6,7,9,10] },
+      { id:'altered',  name:'Superlokrinen (Altered)',        iv:[0,1,3,4,6,8,10] },
+      { id:'dblHarm',  name:'Kaksoisharmoninen',              iv:[0,1,4,5,7,8,11] },
+      { id:'hungMin',  name:'Unkarilainen molli',             iv:[0,2,3,6,7,8,11] },
+      { id:'whole',    name:'Kokosävelasteikko',              iv:[0,2,4,6,8,10] },
+      { id:'dimHW',    name:'Diminished',                     iv:[0,1,3,4,6,7,9,10] }
+    ];
+
+    const PROGS = [
+      { id:'vamp',    name:'1 soinnun vamp (I / i)',           s:[[0,'maj']] },
+      { id:'145',     name:'I – IV – V – IV',                  s:[[0,'maj'],[5,'maj'],[7,'maj'],[5,'maj']] },
+      { id:'popMaj',  name:'I – V – vi – IV (Pop)',            s:[[0,'maj'],[7,'maj'],[9,'m'],[5,'maj']] },
+      { id:'251',     name:'ii7 – V7 – Imaj7 (ii–V–I)',        s:[[2,'m7'],[7,'7'],[0,'maj7'],[0,'maj7']] },
+      { id:'popMin',  name:'i – VI – III – VII (Molli)',       s:[[0,'m'],[8,'maj'],[3,'maj'],[10,'maj']] },
+      { id:'phryg',   name:'I – bII (Fryyginen / Espanja)',    s:[[0,'maj'],[1,'maj']] },
+      { id:'blues12', name:'12 tahdin Blues',                  s:[[0,'7'],[0,'7'],[0,'7'],[0,'7'],[5,'7'],[5,'7'],[0,'7'],[0,'7'],[7,'7'],[5,'7'],[0,'7'],[7,'7']] }
+    ];
+
+    // 10 Sointukomppia (16-osa-askeleet: D=alas, U=ylös, S=skank/lyhyt, P=palm mute, R=rasgueado, 0..4=kieli)
+    const CHORD_PATS = [
+      { id:'basic',    name:'1. Perusharjaus',              p:['D','.','.','.','D','.','.','.','D','.','.','.','D','.','.','.'] },
+      { id:'campfire', name:'2. Nuotiokomppi (D-DU-UDU)',   p:['D','.','.','.','D','.','U','.','.','.','U','.','D','.','U','.'] },
+      { id:'pop8',     name:'3. Pop 8-osat',                p:['D','.','U','.','D','.','U','.','D','.','U','.','D','.','U','.'] },
+      { id:'rock',     name:'4. Rock-komppi',               p:['D','.','P','.','P','.','P','.','D','.','P','.','P','.','P','.'] },
+      { id:'arp',      name:'5. Arpeggio-näppäily',         p:[0,'.',1,'.',2,'.',3,'.',4,'.',3,'.',2,'.',1,'.'] },
+      { id:'reggae',   name:'6. Reggae-takapotku',          p:['.','.','S','.','.','.','S','.','.','.','S','.','.','.','S','.'] },
+      { id:'funk16',   name:'7. Funk 16-osat',              p:['S','.','.','S','.','S','S','.','S','.','S','.','.','S','S','.'] },
+      { id:'shuffle',  name:'8. Blues Shuffle',             p:['P','.','.','U','P','.','.','U','P','.','.','U','P','.','.','U'] },
+      { id:'bossa',    name:'9. Bossa Nova',                p:['D','.','.','U','.','.','U','.','.','.','U','.','D','.','.','.'] },
+      { id:'flamenco', name:'10. Espanjalainen / Flamenco', p:['R','.','U','.','D','.','U','.','R','.','U','.','S','.','S','.'] }
+    ];
+
+    // 10 Rumpukomppia (16-osamaskit: K=1, S=2, H=4, O=8 avoin hihat)
+    const DRUM_PATS = [
+      { id:'rock',   name:'1. Perus Rock',          p:[5,0,4,0, 6,0,4,0, 5,0,4,0, 6,0,4,0] },
+      { id:'pop',    name:'2. Pop Groove',          p:[5,0,4,0, 6,0,5,0, 4,0,5,0, 6,0,4,0] },
+      { id:'shuffle',name:'3. Blues Shuffle',       p:[5,0,0,4, 6,0,0,4, 5,0,0,4, 6,0,0,5] },
+      { id:'hard',   name:'4. Hard Rock',           p:[9,0,5,0, 6,0,4,0, 5,0,5,0, 6,0,8,0] },
+      { id:'funk',   name:'5. Funk',                p:[5,4,4,4, 6,4,4,5, 4,6,5,4, 6,4,4,4] },
+      { id:'metal',  name:'6. Metalli Tuplabasari', p:[9,1,5,1, 6,1,5,1, 5,1,5,1, 6,1,5,1] },
+      { id:'reggae', name:'7. Reggae',              p:[4,0,4,0, 4,0,4,0, 7,0,4,0, 4,0,4,0] },
+      { id:'bossa',  name:'8. Bossa Nova',          p:[5,0,4,1, 4,0,6,0, 5,0,6,1, 4,2,4,0] },
+      { id:'jazz',   name:'9. Jazz Swing',          p:[5,0,0,0, 4,0,0,4, 4,0,0,0, 4,0,0,4] },
+      { id:'punk',   name:'10. Punk Beat',          p:[9,0,6,0, 5,0,6,0, 5,0,6,0, 5,0,6,0] }
+    ];
+
+    const TUNINGS = {
+      standard:[40,45,50,55,59,64], dropD:[38,45,50,55,59,64],
+      eb:[39,44,49,54,58,63], dStd:[38,43,48,53,57,62], dadgad:[38,45,50,55,57,62]
+    };
+
+    const $ = id => document.getElementById(id);
+    const toast = msg => {
+      const t = $('toast'); t.textContent = msg; t.classList.remove('hidden');
+      clearTimeout(t._tm); t._tm = setTimeout(() => t.classList.add('hidden'), 2600);
+    };
+    const getChord = id => CHORDS.find(c => c.id === id) || CHORDS[0];
+    const getScale = id => SCALES.find(s => s.id === id) || SCALES[0];
+
+    // =========================================================================
+    // 2. WEB AUDIO API -ÄÄNIMOOTTORI (Kitara, Soolo, Basso, Rummut & Metronomi)
+    // =========================================================================
+    const AudioEng = {
+      ctx: null, master: null, noise: null, vol: 0.82,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = this.vol;
+          const comp = this.ctx.createDynamicsCompressor();
+          this.master.connect(comp); comp.connect(this.ctx.destination);
+          this.noise = this.ctx.createBuffer(1, this.ctx.sampleRate * 0.5, this.ctx.sampleRate);
+          const d = this.noise.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      freq: m => 440 * Math.pow(2, (m - 69) / 12),
+      guitar(midi, when = null, dur = 1.6, vel = 0.65, lead = false) {
+        this.init();
+        const t = when ?? this.ctx.currentTime, f = this.freq(midi);
+        const o1 = this.ctx.createOscillator(), o2 = this.ctx.createOscillator();
+        o1.type = lead ? 'sawtooth' : 'triangle'; o2.type = 'sawtooth';
+        o1.frequency.setValueAtTime(f, t); o2.frequency.setValueAtTime(f * 1.0025, t);
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(Math.min(lead ? 5600 : 4400, f * 6.5), t);
+        flt.frequency.exponentialRampToValueAtTime(Math.max(420, f * 1.6), t + dur * 0.8);
+        const g = this.ctx.createGain(), g2 = this.ctx.createGain();
+        g2.gain.value = lead ? 0.42 : 0.3;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(vel * (lead ? 0.46 : 0.38), t + 0.007);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+        o1.connect(flt); o2.connect(g2); g2.connect(flt); flt.connect(g); g.connect(this.master);
+        o1.start(t); o2.start(t); o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+      },
+      strum(frets, spread = 0.032, vel = 0.6, when = null, dur = 1.8) {
+        this.init();
+        const base = when ?? this.ctx.currentTime;
+        let k = 0;
+        for (let s = 0; s < 6; s++) if (frets[s] >= 0) this.guitar(STD[s] + frets[s], base + (k++) * spread, dur, vel);
+      },
+      bass(midi, when, dur = 0.4, vel = 0.8) {
+        this.init();
+        const t = when ?? this.ctx.currentTime, f = this.freq(midi);
+        const o = this.ctx.createOscillator(), flt = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t);
+        flt.type = 'lowpass'; flt.frequency.setValueAtTime(520, t); flt.frequency.exponentialRampToValueAtTime(160, t + dur);
+        g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(vel * 0.5, t + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        o.connect(flt); flt.connect(g); g.connect(this.master);
+        o.start(t); o.stop(t + dur + 0.02);
+      },
+      kick(when, vel = 0.85) {
+        this.init();
+        const t = when ?? this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.frequency.setValueAtTime(145, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+        g.gain.setValueAtTime(vel * 0.85, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.26);
+      },
+      snare(when, vel = 0.75) {
+        this.init();
+        const t = when ?? this.ctx.currentTime, src = this.ctx.createBufferSource();
+        src.buffer = this.noise;
+        const hp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        hp.type = 'highpass'; hp.frequency.value = 1100;
+        g.gain.setValueAtTime(vel * 0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        src.connect(hp); hp.connect(g); g.connect(this.master); src.start(t); src.stop(t + 0.18);
+      },
+      hat(when, open = false, vel = 0.5) {
+        this.init();
+        const t = when ?? this.ctx.currentTime, dur = open ? 0.2 : 0.05, src = this.ctx.createBufferSource();
+        src.buffer = this.noise;
+        const hp = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        hp.type = 'highpass'; hp.frequency.value = 6800;
+        g.gain.setValueAtTime(vel * 0.34, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        src.connect(hp); hp.connect(g); g.connect(this.master); src.start(t); src.stop(t + dur + 0.01);
+      },
+      click(when, lvl = 1, sound = 'wood') {
+        if (lvl === 0) return;
+        this.init();
+        const t = when ?? this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = sound === 'dig' ? 'square' : sound === 'stick' ? 'triangle' : 'sine';
+        const f = lvl === 2 ? 1350 : lvl === 1 ? 920 : 680;
+        o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.55, t + 0.04);
+        g.gain.setValueAtTime(lvl === 2 ? 0.65 : lvl === 1 ? 0.42 : 0.22, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.05);
+      }
+    };
+
+    $('masterVol').addEventListener('input', e => {
+      AudioEng.vol = +e.target.value / 100;
+      if (AudioEng.master) AudioEng.master.gain.value = AudioEng.vol;
+    });
+
+    // =========================================================================
+    // 3. YHTEISET SOINTUOTE- JA OTELAUTAFUNKTIOT
+    // =========================================================================
+    function getVoicings(rootIdx, typeId) {
+      const res = [], seen = new Set();
+      const push = (frets, label) => {
+        const k = frets.join(','); if (seen.has(k)) return; seen.add(k);
+        const pos = frets.map((f, s) => ({ s, f })).filter(x => x.f > 0);
+        const fingers = [0,0,0,0,0,0]; let barre = null;
+        if (pos.length) {
+          const minF = Math.min(...pos.map(x => x.f)), onMin = pos.filter(x => x.f === minF);
+          if (!frets.includes(0) && onMin.length >= 2) {
+            const s0 = onMin[0].s, s1 = onMin[onMin.length - 1].s;
+            if (frets.slice(s0, s1 + 1).every(f => f >= minF)) {
+              barre = { fret: minF, from: s0, to: s1 };
+              onMin.forEach(x => fingers[x.s] = 1);
+            }
+          }
+          let nf = barre ? 2 : 1;
+          pos.filter(x => !(barre && x.f === minF)).sort((a,b) => a.f - b.f || a.s - b.s).forEach(x => fingers[x.s] = Math.min(4, nf++));
+        }
+        res.push({ frets, label, fingers, barre });
+      };
+      const ok = `${NOTES[rootIdx]}_${typeId}`;
+      if (OPEN[ok]) push(OPEN[ok], 'Avoin ote');
+      (SHAPES[typeId] || SHAPES.maj).forEach(([anc, offs]) => {
+        let rf = (rootIdx - (STD[anc] % 12) + 12) % 12;
+        if (rf + Math.min(...offs.filter(v => v !== null)) < 0) rf += 12;
+        const frets = offs.map(o => o === null ? -1 : rf + o);
+        if (frets.every(f => f <= 16)) push(frets, `${6 - anc}. kielen ote (${Math.max(1, rf)}. nauha)`);
+      });
+      return res;
+    }
+
+    function fitFbContainer(el, s, e) {
+      const span = e - s;
+      el.className = span <= 8 ? 'max-w-[650px] mx-auto' : span <= 12 ? 'max-w-[860px] mx-auto' : 'min-w-[940px] w-full';
+    }
+
+    function drawFretboard({ start = 0, end = 8, revFrets = null, marker = null }) {
+      const leftW = revFrets ? 60 : 34, openW = 40, fw = 40, rh = 28, top = 24;
+      let bw = 0; for (let f = start; f <= end; f++) bw += (f === 0 ? openW : fw);
+      const W = leftW + bw + 12, H = top + rh * 5 + 14;
+      const fx = f => { let x = leftW; for (let i = start; i < f; i++) x += (i === 0 ? openW : fw); return x; };
+
+      let s = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto select-none">`;
+      const wx = start === 0 ? leftW + openW : leftW, ww = start === 0 ? bw - openW : bw;
+      s += `<rect x="${wx}" y="${top - 10}" width="${ww}" height="${rh * 5 + 20}" rx="6" fill="#231914" stroke="#3c2b21"/>`;
+      if (start === 0) s += `<rect x="${leftW + openW - 4}" y="${top - 11}" width="5" height="${rh * 5 + 22}" rx="2" fill="#e2e8f0"/>`;
+
+      for (let f = start; f <= end; f++) {
+        const x = fx(f), w = f === 0 ? openW : fw, cx = x + w / 2, hi = [0,3,5,7,9,12,15,17,19].includes(f);
+        s += `<text x="${cx}" y="${top - 13}" text-anchor="middle" fill="${hi ? '#fbbf24' : '#64748b'}" font-family="JetBrains Mono" font-size="10" font-weight="700">${f}</text>`;
+        if (f > 0) s += `<line x1="${x + w}" y1="${top - 10}" x2="${x + w}" y2="${top + rh * 5 + 10}" stroke="#64748b" stroke-width="1.5"/>`;
+        if ([3,5,7,9,15,17,19].includes(f)) s += `<circle cx="${cx}" cy="${top + rh * 2.5}" r="4" fill="#cbd5e1" opacity="0.22"/>`;
+        if (f === 12) s += `<circle cx="${cx}" cy="${top + rh * 1.5}" r="4" fill="#cbd5e1" opacity="0.25"/><circle cx="${cx}" cy="${top + rh * 3.5}" r="4" fill="#cbd5e1" opacity="0.25"/>`;
+      }
+
+      for (let r = 0; r < 6; r++) {
+        const st = 5 - r, y = top + r * rh;
+        s += `<text x="12" y="${y + 4}" text-anchor="middle" fill="#94a3b8" font-family="JetBrains Mono" font-size="11" font-weight="700">${SNAMES[st]}</text>`;
+        if (revFrets) {
+          const m = revFrets[st] < 0;
+          s += `<g data-rmute="${st}" class="cursor-pointer"><rect x="25" y="${y - 9}" width="24" height="18" rx="4" fill="${m ? '#f43f5e' : '#1e2a40'}"/><text x="37" y="${y + 4}" text-anchor="middle" fill="${m ? '#070a10' : '#94a3b8'}" font-family="JetBrains Mono" font-size="10" font-weight="800">X</text></g>`;
+        }
+        s += `<line x1="${leftW}" y1="${y}" x2="${leftW + bw}" y2="${y}" stroke="#cbd5e1" stroke-opacity="0.7" stroke-width="${1 + (5 - st) * 0.34}"/>`;
+
+        for (let f = start; f <= end; f++) {
+          const x = fx(f), w = f === 0 ? openW : fw, cx = x + w / 2, midi = STD[st] + f, pc = midi % 12;
+          s += `<rect data-st="${st}" data-fr="${f}" x="${x}" y="${y - rh / 2}" width="${w}" height="${rh}" fill="transparent" class="cursor-pointer hover:fill-white/5"/>`;
+          if (revFrets && revFrets[st] === f) {
+            s += `<circle cx="${cx}" cy="${y}" r="10.5" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5" pointer-events="none"/><text x="${cx}" y="${y + 3.5}" text-anchor="middle" fill="#070a10" font-family="JetBrains Mono" font-size="9.5" font-weight="800" pointer-events="none">${NOTES[pc]}</text>`;
+          } else if (marker) {
+            const mk = marker(st, f, pc);
+            if (mk) {
+              if (mk.ring) s += `<circle cx="${cx}" cy="${y}" r="12" fill="none" stroke="${mk.ring}" stroke-width="2" pointer-events="none"/>`;
+              s += `<circle cx="${cx}" cy="${y}" r="9.8" fill="${mk.bg}" stroke="#070a10" pointer-events="none"/><text x="${cx}" y="${y + 3.3}" text-anchor="middle" fill="${mk.fg}" font-family="JetBrains Mono" font-size="9" font-weight="800" pointer-events="none">${mk.txt}</text>`;
+            }
+          }
+        }
+      }
+      return s + `</svg>`;
+    }
+
+    // =========================================================================
+    // 4. VÄLILEHTI 1: SOINTUKIRJASTO
+    // =========================================================================
+    const CState = { root: 0, type: 'maj', vIdx: 0, mode: 'finger', range: [0, 8] };
+
+    function renderChordTab() {
+      $('cRootGrid').innerHTML = NOTES.map((n, i) => `<button data-cr="${i}" class="py-2 rounded-xl font-mono font-extrabold text-sm border ${i === CState.root ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-st-950 text-slate-200 border-st-800 hover:border-amber-500/50'}">${n}</button>`).join('');
+      $('cTypeGrid').innerHTML = CHORDS.map(c => `<button data-ct="${c.id}" class="py-1.5 px-2 rounded-xl font-mono font-bold text-xs border ${c.id === CState.type ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-st-950 text-slate-300 border-st-800 hover:border-amber-500/50'}">${c.b}</button>`).join('');
+
+      const ct = getChord(CState.type), vs = getVoicings(CState.root, CState.type);
+      if (CState.vIdx >= vs.length) CState.vIdx = 0;
+      const v = vs[CState.vIdx], pcs = new Set(ct.iv.map(x => (CState.root + x) % 12));
+
+      $('cTitle').textContent = `${NOTES[CState.root]}${ct.s} — ${NOTES[CState.root]}${ct.fi}`;
+      $('cFormula').textContent = `Kaava: ${ct.f}`;
+      $('cNotes').innerHTML = ct.iv.map(iv => {
+        const pc = (CState.root + iv) % 12;
+        return `<span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${iv === 0 ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-st-900 text-slate-200 border-st-700'}">${NOTES[pc]} (${IVS[iv % 12]})</span>`;
+      }).join('');
+
+      $('cPosLabel').textContent = `Ote ${CState.vIdx + 1}/${vs.length} • ${v.label}`;
+      $('cVoicings').innerHTML = vs.map((_, i) => `<button data-vi="${i}" class="px-3 py-1 rounded-lg text-xs font-bold border ${i === CState.vIdx ? 'bg-cyan-500 text-slate-950 border-cyan-300' : 'bg-st-950 text-slate-300 border-st-800'}">Ote ${i + 1}</button>`).join('');
+
+      // Sointukaavio SVG
+      const pos = v.frets.filter(f => f > 0), base = (pos.length ? Math.max(...pos) : 1) <= 5 ? 1 : Math.min(...pos);
+      const pL = 36, pT = 34, sg = 28, fg = 34;
+      let d = `<svg viewBox="0 0 ${pL + sg * 5 + 24} ${pT + fg * 5 + 24}" class="w-full h-auto select-none">`;
+      if (base === 1) d += `<rect x="${pL - 2}" y="${pT - 5}" width="${sg * 5 + 4}" height="5" rx="2" fill="#f1f5f9"/>`;
+      else d += `<text x="${pL - 8}" y="${pT + 22}" text-anchor="end" fill="#fbbf24" font-family="JetBrains Mono" font-size="12" font-weight="800">${base}fr</text>`;
+      for (let f = 0; f <= 5; f++) d += `<line x1="${pL}" y1="${pT + f * fg}" x2="${pL + sg * 5}" y2="${pT + f * fg}" stroke="#475569" stroke-width="1.5"/>`;
+      for (let s = 0; s < 6; s++) {
+        const x = pL + s * sg;
+        d += `<line x1="${x}" y1="${pT}" x2="${x}" y2="${pT + fg * 5}" stroke="#94a3b8" stroke-width="${2.2 - s * 0.22}"/>`;
+        d += `<text x="${x}" y="${pT + fg * 5 + 16}" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono" font-size="10" font-weight="700">${SNAMES[s]}</text>`;
+        if (v.frets[s] < 0) d += `<text x="${x}" y="${pT - 11}" text-anchor="middle" fill="#f43f5e" font-size="13" font-weight="800">✕</text>`;
+        else if (v.frets[s] === 0) d += `<circle cx="${x}" cy="${pT - 15}" r="6" fill="none" stroke="#10b981" stroke-width="2.2"/>`;
+      }
+      if (v.barre) {
+        const y = pT + (v.barre.fret - base + 0.5) * fg;
+        d += `<rect x="${pL + v.barre.from * sg - 9}" y="${y - 8}" width="${(v.barre.to - v.barre.from) * sg + 18}" height="16" rx="8" fill="#f59e0b"/>`;
+      }
+      for (let s = 0; s < 6; s++) if (v.frets[s] > 0) {
+        const x = pL + s * sg, y = pT + (v.frets[s] - base + 0.5) * fg, pc = (STD[s] + v.frets[s]) % 12;
+        d += `<circle cx="${x}" cy="${y}" r="11" fill="${pc === CState.root ? '#f59e0b' : '#0ea5e9'}" stroke="#070a10" stroke-width="1.5"/><text x="${x}" y="${y + 3.8}" text-anchor="middle" fill="#070a10" font-family="JetBrains Mono" font-size="10" font-weight="800">${CState.mode === 'finger' ? v.fingers[s] : NOTES[pc]}</text>`;
+      }
+      $('cDiagram').innerHTML = d + `</svg>`;
+
+      const fb = $('cFretboard'); fitFbContainer(fb, CState.range[0], CState.range[1]);
+      fb.innerHTML = drawFretboard({
+        start: CState.range[0], end: CState.range[1],
+        marker: (st, fr, pc) => pcs.has(pc) ? {
+          bg: pc === CState.root ? '#f59e0b' : '#0284c7',
+          fg: pc === CState.root ? '#070a10' : '#fff',
+          ring: v.frets[st] === fr ? '#34d399' : null,
+          txt: CState.mode === 'note' ? NOTES[pc] : IVS[(pc - CState.root + 12) % 12]
+        } : null
+      });
+    }
+
+    $('cRootGrid').addEventListener('click', e => { const b = e.target.closest('[data-cr]'); if (b) { CState.root = +b.dataset.cr; CState.vIdx = 0; renderChordTab(); AudioEng.strum(getVoicings(CState.root, CState.type)[0].frets); } });
+    $('cTypeGrid').addEventListener('click', e => { const b = e.target.closest('[data-ct]'); if (b) { CState.type = b.dataset.ct; CState.vIdx = 0; renderChordTab(); AudioEng.strum(getVoicings(CState.root, CState.type)[0].frets); } });
+    $('cVoicings').addEventListener('click', e => { const b = e.target.closest('[data-vi]'); if (b) { CState.vIdx = +b.dataset.vi; renderChordTab(); AudioEng.strum(getVoicings(CState.root, CState.type)[CState.vIdx].frets); } });
+    document.querySelectorAll('.cmode-btn').forEach(b => b.addEventListener('click', () => {
+      CState.mode = b.dataset.cmode;
+      document.querySelectorAll('.cmode-btn').forEach(x => x.className = `cmode-btn px-2.5 py-1 rounded-lg ${x.dataset.cmode === CState.mode ? 'bg-amber-500 text-slate-950' : 'text-slate-300'}`);
+      renderChordTab();
+    }));
+    $('btnPlayChord').addEventListener('click', () => AudioEng.strum(getVoicings(CState.root, CState.type)[CState.vIdx].frets, 0.035, 0.68));
+    $('btnArpChord').addEventListener('click', () => AudioEng.strum(getVoicings(CState.root, CState.type)[CState.vIdx].frets, 0.16, 0.65));
+    $('cFbRange').addEventListener('change', e => { CState.range = e.target.value.split('-').map(Number); renderChordTab(); });
+    $('cFretboard').addEventListener('click', e => { const c = e.target.closest('[data-st]'); if (c) AudioEng.guitar(STD[+c.dataset.st] + +c.dataset.fr); });
+
+    // =========================================================================
+    // 5. VÄLILEHTI 2: KÄÄNTEINEN SOINTUHAKU (0–20 nauhaa)
+    // =========================================================================
+    const Rev = { frets: [-1, 3, 2, 0, 1, 0], range: [0, 20] };
+
+    function renderReverse() {
+      const fb = $('revFretboard'); fitFbContainer(fb, Rev.range[0], Rev.range[1]);
+      fb.innerHTML = drawFretboard({ start: Rev.range[0], end: Rev.range[1], revFrets: Rev.frets });
+      $('revShapeTxt').textContent = Rev.frets.map(f => f < 0 ? 'X' : f).join(' – ');
+
+      const sounded = Rev.frets.map((f, s) => f >= 0 ? { midi: STD[s] + f, pc: (STD[s] + f) % 12 } : null).filter(Boolean).sort((a,b) => a.midi - b.midi);
+      $('revNotes').innerHTML = sounded.map(n => `<span class="px-2 py-0.5 rounded bg-st-900 border border-st-700 font-mono text-xs text-amber-300">${NOTES[n.pc]}</span>`).join('');
+
+      const matches = [];
+      if (sounded.length >= 2) {
+        const bass = sounded[0].pc, uniq = [...new Set(sounded.map(n => n.pc))];
+        for (let r = 0; r < 12; r++) for (const ct of CHORDS) {
+          const set = new Set(ct.iv.map(i => (r + i) % 12));
+          if (!uniq.includes(r) || uniq.some(p => !set.has(p)) || set.size - uniq.length > 2) continue;
+          const slash = bass !== r ? `/${NOTES[bass]}` : '';
+          matches.push({ sym: `${NOTES[r]}${ct.s}${slash}`, desc: `${NOTES[r]}${ct.fi}${slash ? ' (käännös)' : ''}`, score: 100 - (set.size - uniq.length) * 18 + (bass === r ? 25 : 0), r, id: ct.id });
+        }
+        matches.sort((a,b) => b.score - a.score);
+      }
+      $('revMatches').innerHTML = matches.length ? matches.slice(0, 6).map((m, i) => `
+        <div class="p-2.5 rounded-xl border flex items-center justify-between ${i === 0 ? 'bg-amber-500/15 border-amber-400/60' : 'bg-st-900 border-st-800'}">
+          <div><div class="font-mono font-extrabold text-white">${m.sym}</div><div class="text-[11px] text-slate-400">${m.desc}</div></div>
+          <button data-goto="${m.r}:${m.id}" class="px-2.5 py-1 rounded-lg bg-st-800 text-xs font-bold text-amber-300">Kirjastoon →</button>
+        </div>`).join('') : `<p class="text-xs text-slate-400 col-span-2">Valitse vähintään 2 säveltä otelaudalta.</p>`;
+    }
+
+    $('revFretboard').addEventListener('click', e => {
+      const m = e.target.closest('[data-rmute]'); if (m) { Rev.frets[+m.dataset.rmute] = -1; renderReverse(); return; }
+      const c = e.target.closest('[data-st]'); if (!c) return;
+      const st = +c.dataset.st, fr = +c.dataset.fr;
+      Rev.frets[st] = Rev.frets[st] === fr ? -1 : fr;
+      if (Rev.frets[st] >= 0) AudioEng.guitar(STD[st] + fr);
+      renderReverse();
+    });
+    $('revMatches').addEventListener('click', e => {
+      const b = e.target.closest('[data-goto]'); if (!b) return;
+      const [r, id] = b.dataset.goto.split(':'); CState.root = +r; CState.type = id; CState.vIdx = 0; renderChordTab(); switchTab('chords');
+    });
+    $('revRange').addEventListener('change', e => { Rev.range = e.target.value.split('-').map(Number); renderReverse(); });
+    $('btnRevPlay').addEventListener('click', () => AudioEng.strum(Rev.frets, 0.04, 0.68));
+    $('btnRevClear').addEventListener('click', () => { Rev.frets = [-1,-1,-1,-1,-1,-1]; renderReverse(); });
+
+    // =========================================================================
+    // 6. VÄLILEHTI 3: SÄVELLAJIT, ASTEIKOT & MOODIT (Oletus 0–8 nauhaväliä)
+    // =========================================================================
+    const Sc = { root: 4, id: 'phrygDom', range: [0, 8], disp: 'note', hi: null };
+
+    function renderScales() {
+      const sc = getScale(Sc.id), r = Sc.root, set = new Set(sc.iv.map(i => (r + i) % 12));
+      $('scNotesBar').innerHTML = sc.iv.map(iv => `<span class="px-2.5 py-1 rounded-lg font-mono text-xs font-bold border ${iv === 0 ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-st-900 text-slate-200 border-st-700'}">${NOTES[(r + iv) % 12]} (${IVS[iv]})</span>`).join('');
+      $('btnScClearHi').classList.toggle('hidden', !Sc.hi);
+
+      const fb = $('scFretboard'); fitFbContainer(fb, Sc.range[0], Sc.range[1]);
+      fb.innerHTML = drawFretboard({
+        start: Sc.range[0], end: Sc.range[1],
+        marker: (st, fr, pc) => {
+          if (!set.has(pc)) return null;
+          const isR = pc === r, inHi = Sc.hi && Sc.hi.pcs.has(pc);
+          return {
+            bg: isR ? '#f59e0b' : inHi ? '#10b981' : '#0284c7',
+            fg: (isR || inHi) ? '#070a10' : '#fff',
+            ring: (isR && inHi) ? '#6ee7b7' : null,
+            txt: Sc.disp === 'note' ? NOTES[pc] : IVS[(pc - r + 12) % 12]
+          };
+        }
+      });
+
+      const rom = ['I','II','III','IV','V','VI','VII','VIII'];
+      const diatonic = sc.iv.map((iv, idx) => {
+        const pc = (r + iv) % 12, M3 = set.has((pc + 4) % 12), m3 = set.has((pc + 3) % 12), P5 = set.has((pc + 7) % 12), d5 = set.has((pc + 6) % 12), b7 = set.has((pc + 10) % 12);
+        let tid = M3 && P5 ? (b7 ? '7' : 'maj') : m3 && P5 ? 'm' : m3 && d5 ? 'm7b5' : M3 ? 'maj' : '5';
+        const ct = getChord(tid);
+        return { r: pc, tid, sym: `${NOTES[pc]}${ct.s}`, rom: tid.startsWith('m') ? rom[idx].toLowerCase() : rom[idx], pcs: new Set(ct.iv.map(x => (pc + x) % 12)) };
+      });
+
+      $('scChords').innerHTML = diatonic.map((c, i) => `<button data-dc="${i}" class="p-2.5 rounded-xl border text-left ${Sc.hi?.sym === c.sym ? 'bg-emerald-500/15 border-emerald-400' : 'bg-st-950 border-st-800 hover:border-amber-500/50'}"><div class="text-[11px] font-mono text-amber-400 font-bold">${c.rom}</div><div class="text-base font-extrabold font-mono text-white">${c.sym}</div></button>`).join('');
+      $('scChords').onclick = e => {
+        const b = e.target.closest('[data-dc]'); if (!b) return;
+        const c = diatonic[+b.dataset.dc]; Sc.hi = c; AudioEng.strum(getVoicings(c.r, c.tid)[0].frets); renderScales();
+      };
+    }
+
+    $('scRoot').innerHTML = NOTES.map((n, i) => `<option value="${i}" ${i === Sc.root ? 'selected' : ''}>${n}</option>`).join('');
+    $('scType').innerHTML = SCALES.map(s => `<option value="${s.id}" ${s.id === Sc.id ? 'selected' : ''}>${s.name}</option>`).join('');
+    $('scRoot').onchange = e => { Sc.root = +e.target.value; Sc.hi = null; renderScales(); };
+    $('scType').onchange = e => { Sc.id = e.target.value; Sc.hi = null; renderScales(); };
+    $('scRange').onchange = e => { Sc.range = e.target.value.split('-').map(Number); renderScales(); };
+    document.querySelectorAll('.sdisp-btn').forEach(b => b.addEventListener('click', () => {
+      Sc.disp = b.dataset.sdisp;
+      document.querySelectorAll('.sdisp-btn').forEach(x => x.className = `sdisp-btn py-1 rounded-lg text-xs font-bold ${x.dataset.sdisp === Sc.disp ? 'bg-amber-500 text-slate-950' : 'text-slate-300'}`);
+      renderScales();
+    }));
+    $('btnScClearHi').onclick = () => { Sc.hi = null; renderScales(); };
+    $('btnPlayScale').onclick = () => {
+      AudioEng.init(); const sc = getScale(Sc.id), base = 40 + ((Sc.root - 4 + 12) % 12), now = AudioEng.ctx.currentTime;
+      [...sc.iv, 12].forEach((iv, i) => AudioEng.guitar(base + iv, now + i * 0.2, 0.8));
+    };
+    $('scFretboard').addEventListener('click', e => { const c = e.target.closest('[data-st]'); if (c) AudioEng.guitar(STD[+c.dataset.st] + +c.dataset.fr); });
+
+    // =========================================================================
+    // 7. VÄLILEHTI 4: HARJOITUSAPURI (10+10 komppia + 0–8 Soolo-otetaulukko)
+    // =========================================================================
+    const Pr = {
+      on: false, root: 4, scaleId: 'phrygDom', progId: 'phryg', tsNum: 4, tsDen: 4, bpm: 100,
+      range: [0, 8], disp: 'note', targets: true,
+      cOn: true, cVol: 0.75, cPat: 'flamenco',
+      dOn: true, dVol: 0.80, dPat: 'rock',
+      bOn: true, bVol: 0.82,
+      tm: null, nextT: 0, bar: 0, beat: 0, sub: 0, uiBar: 0, uiBeat: 0
+    };
+
+    const getPrChords = () => {
+      const sc = getScale(Pr.scaleId), isMin = sc.iv.includes(3) && !sc.iv.includes(4);
+      return (PROGS.find(p => p.id === Pr.progId) || PROGS[0]).s.map(([o, t]) => {
+        const useType = (Pr.progId === 'vamp' && isMin) ? 'm' : t;
+        const r = (Pr.root + o) % 12, ct = getChord(useType);
+        return { r, tid: useType, sym: `${NOTES[r]}${ct.s}`, iv: ct.iv };
+      });
+    };
+
+    function schedulePrStep(t, bar, beat, sub, beats) {
+      const chords = getPrChords(), ch = chords[bar % chords.length];
+      const beatSec = (60 / Pr.bpm) * (4 / Pr.tsDen), idx16 = (beat * 4 + sub) % 16;
+
+      // Rummut (10 komppia)
+      if (Pr.dOn) {
+        const dp = (DRUM_PATS.find(d => d.id === Pr.dPat) || DRUM_PATS[0]).p[idx16];
+        if (Pr.tsNum === 0) {
+          if (sub === 0) AudioEng.kick(t, Pr.dVol * 0.78);
+          if (sub === 2) AudioEng.hat(t, false, Pr.dVol * 0.52);
+        } else {
+          if ((dp & 1) || (beat === 0 && sub === 0)) AudioEng.kick(t, Pr.dVol);
+          if (dp & 2) AudioEng.snare(t, Pr.dVol);
+          if (dp & 4) AudioEng.hat(t, false, Pr.dVol * 0.65);
+          if (dp & 8) AudioEng.hat(t, true, Pr.dVol * 0.7);
+        }
+      }
+
+      // Bassolinja (perussävel ja kvintti)
+      if (Pr.bOn && sub === 0) {
+        const rootM = 36 + ch.r, fifthM = rootM + (ch.iv.includes(6) ? 6 : 7);
+        AudioEng.bass(beat % 2 === 1 ? fifthM : rootM, t, beatSec * 0.82, Pr.bVol);
+      }
+
+      // Sointukomppi (10 komppia)
+      if (Pr.cOn) {
+        const tok = (CHORD_PATS.find(c => c.id === Pr.cPat) || CHORD_PATS[0]).p[idx16];
+        if (tok !== '.') {
+          const frets = getVoicings(ch.r, ch.tid)[0].frets, notes = frets.map((f, s) => f >= 0 ? STD[s] + f : null).filter(Boolean);
+          if (tok === 'D') AudioEng.strum(frets, 0.028, Pr.cVol * 0.62, t, beatSec * 0.9);
+          else if (tok === 'R') AudioEng.strum(frets, 0.014, Pr.cVol * 0.66, t, beatSec);
+          else if (tok === 'U') notes.slice(-4).reverse().forEach((m, i) => AudioEng.guitar(m, t + i * 0.016, beatSec * 0.6, Pr.cVol * 0.52));
+          else if (tok === 'S') notes.slice(-4).reverse().forEach((m, i) => AudioEng.guitar(m, t + i * 0.008, 0.16, Pr.cVol * 0.62));
+          else if (tok === 'P') notes.slice(0, 3).forEach((m, i) => AudioEng.guitar(m, t + i * 0.01, 0.2, Pr.cVol * 0.58));
+          else if (typeof tok === 'number' && notes.length) AudioEng.guitar(notes[tok % notes.length], t, beatSec * 1.2, Pr.cVol * 0.65);
+        }
+      }
+
+      if (sub === 0) {
+        setTimeout(() => {
+          if (!Pr.on) return;
+          const barChanged = Pr.uiBar !== bar;
+          Pr.uiBar = bar; Pr.uiBeat = beat;
+          renderPrHUD(); if (barChanged && Pr.targets) renderPrFretboard();
+        }, Math.max(0, (t - AudioEng.ctx.currentTime) * 1000));
+      }
+    }
+
+    function togglePractice() {
+      if (Pr.on) {
+        Pr.on = false; clearInterval(Pr.tm);
+        $('btnPracPlay').textContent = '▶ Käynnistä taustabändi';
+        $('btnPracPlay').className = 'self-start md:self-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition';
+        renderPrHUD(); return;
+      }
+      if (Metro.on) toggleMetro();
+      AudioEng.init(); Pr.on = true; Pr.bar = 0; Pr.beat = 0; Pr.sub = 0; Pr.uiBar = 0; Pr.uiBeat = 0;
+      Pr.nextT = AudioEng.ctx.currentTime + 0.05;
+      $('btnPracPlay').textContent = '■ Pysäytä taustabändi';
+      $('btnPracPlay').className = 'self-start md:self-auto px-6 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-extrabold text-sm transition';
+
+      Pr.tm = setInterval(() => {
+        while (Pr.nextT < AudioEng.ctx.currentTime + 0.1) {
+          const beats = Pr.tsNum === 0 ? 4 : Pr.tsNum;
+          schedulePrStep(Pr.nextT, Pr.bar, Pr.beat, Pr.sub, beats);
+          Pr.nextT += ((60 / Pr.bpm) * (4 / Pr.tsDen)) / 4;
+          if (++Pr.sub >= 4) {
+            Pr.sub = 0;
+            if (++Pr.beat >= beats) { Pr.beat = 0; Pr.bar = (Pr.bar + 1) % getPrChords().length; }
+          }
+        }
+      }, 25);
+      renderPrHUD(); renderPrFretboard();
+    }
+
+    function renderPrHUD() {
+      const chords = getPrChords(), cur = Pr.uiBar % chords.length, beats = Pr.tsNum === 0 ? 4 : Pr.tsNum;
+      $('prNowChord').textContent = chords[cur].sym;
+      $('prBeatInfo').textContent = Pr.tsNum === 0 ? `Vapaa pulssi (0/${Pr.tsDen}) • Pulssi ${Pr.uiBeat + 1}` : `Tahti ${cur + 1}/${chords.length} • Isku ${Pr.uiBeat + 1}/${Pr.tsNum} (${Pr.tsNum}/${Pr.tsDen})`;
+      $('prBeatDots').innerHTML = Array.from({ length: beats }, (_, i) => `<span class="w-3 h-3 rounded-full ${Pr.on && i === Pr.uiBeat ? (i === 0 && Pr.tsNum > 0 ? 'bg-amber-400 scale-125' : 'bg-cyan-400') : 'bg-st-800 border border-st-700'}"></span>`).join('');
+      $('prChordStrip').innerHTML = chords.map((c, i) => `<button data-pb="${i}" class="px-3 py-1 rounded-xl font-mono text-xs font-bold border ${i === cur ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-st-900 text-slate-300 border-st-700'}">${c.sym}</button>`).join('');
+      $('prChordStrip').onclick = e => { const b = e.target.closest('[data-pb]'); if (b) { Pr.bar = Pr.uiBar = +b.dataset.pb; renderPrHUD(); renderPrFretboard(); } };
+    }
+
+    function renderPrFretboard() {
+      const sc = getScale(Pr.scaleId), r = Pr.root, scSet = new Set(sc.iv.map(i => (r + i) % 12));
+      const chords = getPrChords(), ch = chords[Pr.uiBar % chords.length], chSet = new Set(ch.iv.map(i => (ch.r + i) % 12));
+      $('prScaleLabel').textContent = `${NOTES[r]} ${sc.name} (${Pr.range[0]}–${Pr.range[1]} nauhaväliä)`;
+
+      const fb = $('prFretboard'); fitFbContainer(fb, Pr.range[0], Pr.range[1]);
+      fb.innerHTML = drawFretboard({
+        start: Pr.range[0], end: Pr.range[1],
+        marker: (st, fr, pc) => {
+          const inS = scSet.has(pc), inC = Pr.targets && chSet.has(pc);
+          if (!inS && !inC) return null;
+          const isR = pc === r;
+          return {
+            bg: isR ? '#f59e0b' : inC ? '#10b981' : '#0284c7',
+            fg: (isR || inC) ? '#070a10' : '#fff',
+            ring: (isR && inC) ? '#6ee7b7' : null,
+            txt: Pr.disp === 'note' ? NOTES[pc] : IVS[(pc - r + 12) % 12]
+          };
+        }
+      });
+    }
+
+    $('prRoot').innerHTML = NOTES.map((n, i) => `<option value="${i}" ${i === Pr.root ? 'selected' : ''}>${n}</option>`).join('');
+    $('prScale').innerHTML = SCALES.map(s => `<option value="${s.id}" ${s.id === Pr.scaleId ? 'selected' : ''}>${s.name}</option>`).join('');
+    $('prProg').innerHTML = PROGS.map(p => `<option value="${p.id}" ${p.id === Pr.progId ? 'selected' : ''}>${p.name}</option>`).join('');
+    $('prChordPat').innerHTML = CHORD_PATS.map(c => `<option value="${c.id}" ${c.id === Pr.cPat ? 'selected' : ''}>${c.name}</option>`).join('');
+    $('prDrumPat').innerHTML = DRUM_PATS.map(d => `<option value="${d.id}" ${d.id === Pr.dPat ? 'selected' : ''}>${d.name}</option>`).join('');
+    $('prTsNum').innerHTML = Array.from({ length: 13 }, (_, n) => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n}</option>`).join('');
+
+    $('btnPracPlay').onclick = togglePractice;
+    $('prRoot').onchange = e => { Pr.root = +e.target.value; renderPrHUD(); renderPrFretboard(); };
+    $('prScale').onchange = e => { Pr.scaleId = e.target.value; renderPrHUD(); renderPrFretboard(); };
+    $('prProg').onchange = e => { Pr.progId = e.target.value; Pr.bar = Pr.uiBar = 0; renderPrHUD(); renderPrFretboard(); };
+    $('prTsNum').onchange = e => { Pr.tsNum = +e.target.value; Pr.beat = Pr.uiBeat = 0; renderPrHUD(); };
+    $('prTsDen').onchange = e => { Pr.tsDen = +e.target.value; renderPrHUD(); };
+    $('prBpm').oninput = e => { Pr.bpm = +e.target.value; $('prBpmTxt').textContent = `${Pr.bpm} BPM`; };
+    $('prChordPat').onchange = e => Pr.cPat = e.target.value;
+    $('prDrumPat').onchange = e => Pr.dPat = e.target.value;
+    $('volChords').oninput = e => Pr.cVol = +e.target.value / 100;
+    $('volDrums').oninput = e => Pr.dVol = +e.target.value / 100;
+    $('volBass').oninput = e => Pr.bVol = +e.target.value / 100;
+    [['togChords','cOn'],['togDrums','dOn'],['togBass','bOn']].forEach(([id, k]) => $(id).onclick = () => {
+      Pr[k] = !Pr[k]; $(id).textContent = Pr[k] ? 'PÄÄLLÄ' : 'POIS';
+      $(id).className = `px-2.5 py-0.5 rounded-lg text-[11px] font-bold ${Pr[k] ? 'bg-amber-500 text-slate-950' : 'bg-st-800 text-slate-400'}`;
+    });
+    $('prShowTargets').onchange = e => { Pr.targets = e.target.checked; renderPrFretboard(); };
+    $('prRange').onchange = e => { Pr.range = e.target.value.split('-').map(Number); renderPrFretboard(); };
+    $('prDisp').onchange = e => { Pr.disp = e.target.value; renderPrFretboard(); };
+    $('prFretboard').addEventListener('click', e => { const c = e.target.closest('[data-st]'); if (c) AudioEng.guitar(STD[+c.dataset.st] + +c.dataset.fr, null, 1.4, 0.85, true); });
+
+    // =========================================================================
+    // 8. VÄLILEHTI 5: METRONOMI
+    // =========================================================================
+    const Metro = { on: false, bpm: 120, num: 4, den: 4, sub: 1, sound: 'wood', acc: [2,1,1,1], tm: null, nextT: 0, beat: 0, sIdx: 0, taps: [] };
+
+    function syncMetroDots(active = -1) {
+      const n = Metro.num === 0 ? 1 : Metro.num;
+      while (Metro.acc.length < n) Metro.acc.push(1);
+      if (Metro.num === 0) Metro.acc[0] = 1;
+      $('mDots').innerHTML = Array.from({ length: n }, (_, i) => {
+        const lv = Metro.acc[i], hi = i === active;
+        const col = lv === 2 ? 'bg-amber-500 text-slate-950' : lv === 1 ? 'bg-cyan-500 text-slate-950' : 'bg-st-800 text-slate-500';
+        return `<button data-mdot="${i}" class="w-10 h-10 rounded-full font-mono font-extrabold text-xs transition ${col} ${hi ? 'ring-4 ring-white scale-110' : ''}">${Metro.num === 0 ? '•' : i + 1}</button>`;
+      }).join('');
+    }
+
+    function toggleMetro() {
+      if (Metro.on) {
+        Metro.on = false; clearInterval(Metro.tm);
+        $('btnMetroPlay').textContent = '▶ Käynnistä'; syncMetroDots(); return;
+      }
+      if (Pr.on) togglePractice();
+      AudioEng.init(); Metro.on = true; Metro.beat = 0; Metro.sIdx = 0; Metro.nextT = AudioEng.ctx.currentTime + 0.04;
+      $('btnMetroPlay').textContent = '■ Pysäytä';
+      Metro.tm = setInterval(() => {
+        while (Metro.nextT < AudioEng.ctx.currentTime + 0.1) {
+          const n = Metro.num === 0 ? 1 : Metro.num, b = Metro.beat, s = Metro.sIdx;
+          AudioEng.click(Metro.nextT, s === 0 ? Metro.acc[b] : 0.5, Metro.sound);
+          if (s === 0) setTimeout(() => { if (Metro.on) syncMetroDots(b); }, Math.max(0, (Metro.nextT - AudioEng.ctx.currentTime) * 1000));
+          Metro.nextT += ((60 / Metro.bpm) * (4 / Metro.den)) / Metro.sub;
+          if (++Metro.sIdx >= Metro.sub) { Metro.sIdx = 0; Metro.beat = (Metro.beat + 1) % n; }
+        }
+      }, 25);
+    }
+
+    $('mTsNum').innerHTML = Array.from({ length: 13 }, (_, n) => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n}</option>`).join('');
+    $('btnMetroPlay').onclick = toggleMetro;
+    $('mBpmSlider').oninput = e => { Metro.bpm = +e.target.value; $('mBpmTxt').textContent = Metro.bpm; };
+    document.querySelectorAll('.madj').forEach(b => b.onclick = () => {
+      Metro.bpm = Math.min(250, Math.max(30, Metro.bpm + +b.dataset.mb));
+      $('mBpmSlider').value = Metro.bpm; $('mBpmTxt').textContent = Metro.bpm;
+    });
+    $('mDots').onclick = e => { const b = e.target.closest('[data-mdot]'); if (b && Metro.num > 0) { const i = +b.dataset.mdot; Metro.acc[i] = (Metro.acc[i] + 2) % 3; syncMetroDots(); } };
+    $('mTsNum').onchange = e => { Metro.num = +e.target.value; Metro.acc = Array.from({ length: Math.max(1, Metro.num) }, (_, i) => i === 0 && Metro.num > 0 ? 2 : 1); syncMetroDots(); };
+    $('mTsDen').onchange = e => Metro.den = +e.target.value;
+    $('mSub').onchange = e => Metro.sub = +e.target.value;
+    $('mSound').onchange = e => Metro.sound = e.target.value;
+    $('btnMetroTap').onclick = () => {
+      const now = performance.now(); Metro.taps = Metro.taps.filter(t => now - t < 2500); Metro.taps.push(now);
+      if (Metro.taps.length >= 2) {
+        const avg = (Metro.taps[Metro.taps.length - 1] - Metro.taps[0]) / (Metro.taps.length - 1);
+        Metro.bpm = Math.min(250, Math.max(30, Math.round(60000 / avg)));
+        $('mBpmSlider').value = Metro.bpm; $('mBpmTxt').textContent = Metro.bpm;
+      }
+    };
+
+    // =========================================================================
+    // 9. VÄLILEHTI 6: KITARANVIRITIN (Autokorrelaatio + Viritykset)
+    // =========================================================================
+    const Tuner = { on: false, stream: null, analyser: null, buf: null, raf: null, preset: 'standard' };
+
+    function renderTunerStrings() {
+      const mids = TUNINGS[Tuner.preset];
+      $('tStrings').innerHTML = mids.map((m, i) => {
+        const name = `${NOTES[m % 12]}${Math.floor(m / 12) - 1}`;
+        return `<button data-tm="${m}" class="py-2.5 px-2 rounded-xl bg-st-950 hover:bg-st-850 border border-st-800 hover:border-amber-500/60 text-center transition">
+          <div class="text-[10px] text-slate-400">${6 - i}. kieli</div>
+          <div class="text-base font-extrabold font-mono text-amber-400">${name}</div>
+          <div class="text-[10px] font-mono text-slate-500">${AudioEng.freq(m).toFixed(1)} Hz</div>
+        </button>`;
+      }).join('');
+    }
+
+    function autoCorrelate(buf, sr) {
+      let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
+      if (Math.sqrt(rms / buf.length) < 0.012) return -1;
+      let r1 = 0, r2 = buf.length - 1;
+      for (let i = 0; i < buf.length / 2; i++) if (Math.abs(buf[i]) < 0.2) { r1 = i; break; }
+      for (let i = 1; i < buf.length / 2; i++) if (Math.abs(buf[buf.length - i]) < 0.2) { r2 = buf.length - i; break; }
+      const b = buf.slice(r1, r2), len = b.length, c = new Float32Array(len);
+      for (let i = 0; i < len; i++) for (let j = 0; j < len - i; j++) c[i] += b[j] * b[j + i];
+      let d = 0; while (d < len - 1 && c[d] > c[d + 1]) d++;
+      let maxV = -1, maxP = -1;
+      for (let i = d; i < len; i++) if (c[i] > maxV) { maxV = c[i]; maxP = i; }
+      if (maxP <= 0) return -1;
+      const x1 = c[maxP - 1] || maxV, x2 = c[maxP], x3 = c[maxP + 1] || maxV;
+      const a = (x1 + x3 - 2 * x2) / 2, bv = (x3 - x1) / 2;
+      return sr / (a ? maxP - bv / (2 * a) : maxP);
+    }
+
+    function updateTunerLoop() {
+      if (!Tuner.on) return;
+      Tuner.analyser.getFloatTimeDomainData(Tuner.buf);
+      const hz = autoCorrelate(Tuner.buf, AudioEng.ctx.sampleRate);
+      if (hz > 55 && hz < 1100) {
+        const midiF = 12 * Math.log2(hz / 440) + 69, midi = Math.round(midiF);
+        const cents = Math.max(-50, Math.min(50, Math.round((midiF - midi) * 100)));
+        $('tNote').textContent = `${NOTES[(midi % 12 + 12) % 12]}${Math.floor(midi / 12) - 1}`;
+        $('tHz').textContent = `${hz.toFixed(1)} Hz`;
+        $('tCents').textContent = `${cents > 0 ? '+' : ''}${cents} cent`;
+        $('tNeedle').setAttribute('transform', `rotate(${cents * 1.5} 150 138)`);
+        const ok = Math.abs(cents) <= 5;
+        $('tStatus').textContent = ok ? '✅ Vireessä!' : (cents < 0 ? '⬆️ Kiristä kieltä (matala)' : '⬇️ Löysää kieltä (korkea)');
+        $('tStatus').className = `text-xs font-bold px-3 py-1.5 rounded-lg border ${ok ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300' : 'bg-st-950 border-amber-500/40 text-amber-300'}`;
+      }
+      Tuner.raf = requestAnimationFrame(updateTunerLoop);
+    }
+
+    $('btnTunerMic').onclick = async () => {
+      if (Tuner.on) {
+        Tuner.on = false; cancelAnimationFrame(Tuner.raf);
+        Tuner.stream?.getTracks().forEach(t => t.stop());
+        $('btnTunerMic').textContent = '🎙️ Käynnistä mikrofoni';
+        $('tStatus').textContent = 'Mikrofoni pysäytetty'; return;
+      }
+      try {
+        AudioEng.init();
+        Tuner.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        const src = AudioEng.ctx.createMediaStreamSource(Tuner.stream);
+        Tuner.analyser = AudioEng.ctx.createAnalyser(); Tuner.analyser.fftSize = 4096;
+        Tuner.buf = new Float32Array(Tuner.analyser.fftSize);
+        src.connect(Tuner.analyser); Tuner.on = true;
+        $('btnTunerMic').textContent = '⏹️ Sammuta mikrofoni';
+        $('tStatus').textContent = 'Kuunnellaan kitaran kieltä...';
+        updateTunerLoop();
+      } catch {
+        toast('Mikrofonin käyttö estetty — voit virittää korvakuulolta kielipainikkeista.');
+      }
+    };
+    $('tPreset').onchange = e => { Tuner.preset = e.target.value; renderTunerStrings(); };
+    $('tStrings').onclick = e => { const b = e.target.closest('[data-tm]'); if (b) AudioEng.guitar(+b.dataset.tm, null, 2.8, 0.78); };
+
+    // =========================================================================
+    // 10. VÄLILEHTINAVIGOINTI JA KÄYNNISTYS
+    // =========================================================================
+    function switchTab(id) {
+      document.querySelectorAll('.tab-view').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${id}`));
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const act = b.dataset.tab === id;
+        b.className = `nav-btn shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm ${act ? 'font-bold bg-amber-500 text-slate-950' : 'font-semibold bg-st-850 text-slate-300 border border-st-700/70'}`;
+      });
+    }
+    $('mainNav').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) switchTab(b.dataset.tab); });
+
+    renderChordTab();
+    renderReverse();
+    renderScales();
+    renderPrHUD();
+    renderPrFretboard();
+    syncMetroDots();
+    renderTunerStrings();
+  })();
+  </script>
+</body>
+</html>
